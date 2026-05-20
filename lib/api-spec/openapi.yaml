@@ -1,22 +1,30 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: EduGrove API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
-    description: Health operations
+  - name: auth
+  - name: users
+  - name: subjects
+  - name: chapters
+  - name: cardSets
+  - name: cards
+  - name: purchases
+  - name: competitions
+  - name: leaderboard
+  - name: admin
+
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +32,1159 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  # Auth
+  /auth/register:
+    post:
+      operationId: register
+      tags: [auth]
+      summary: Register a new student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RegisterInput"
+      responses:
+        "201":
+          description: Registered
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "400":
+          description: Bad request
+
+  /auth/login:
+    post:
+      operationId: login
+      tags: [auth]
+      summary: Login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginInput"
+      responses:
+        "200":
+          description: Logged in
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  /auth/logout:
+    post:
+      operationId: logout
+      tags: [auth]
+      summary: Logout
+      responses:
+        "200":
+          description: Logged out
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /auth/me:
+    get:
+      operationId: getMe
+      tags: [auth]
+      summary: Get current user
+      responses:
+        "200":
+          description: Current user
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+        "401":
+          description: Unauthorized
+
+  /auth/admin-login:
+    post:
+      operationId: adminLogin
+      tags: [auth]
+      summary: Admin login
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminLoginInput"
+      responses:
+        "200":
+          description: Logged in as admin
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AuthResponse"
+        "401":
+          description: Unauthorized
+
+  # Users
+  /users/plant:
+    patch:
+      operationId: updatePlantPosition
+      tags: [users]
+      summary: Set or update plant position on map
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlantPositionInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/profile:
+    patch:
+      operationId: updateProfile
+      tags: [users]
+      summary: Update user profile
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProfileInput"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/User"
+
+  /users/settings:
+    get:
+      operationId: getUserSettings
+      tags: [users]
+      summary: Get user settings
+      responses:
+        "200":
+          description: Settings
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+    patch:
+      operationId: updateUserSettings
+      tags: [users]
+      summary: Update user settings
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UserSettings"
+      responses:
+        "200":
+          description: Updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UserSettings"
+
+  /users/points-log:
+    get:
+      operationId: getPointsLog
+      tags: [users]
+      summary: Get user points history
+      responses:
+        "200":
+          description: Points log
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PointsEntry"
+
+  /users/all-plants:
+    get:
+      operationId: getAllPlants
+      tags: [users]
+      summary: Get all students' plant positions for map
+      responses:
+        "200":
+          description: All plants
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PlantInfo"
+
+  # Subjects
+  /subjects:
+    get:
+      operationId: getSubjects
+      tags: [subjects]
+      summary: List all subjects
+      responses:
+        "200":
+          description: Subjects list
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Subject"
+    post:
+      operationId: createSubject
+      tags: [subjects]
+      summary: Create subject (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SubjectInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Subject"
+
+  /subjects/{id}:
+    delete:
+      operationId: deleteSubject
+      tags: [subjects]
+      summary: Delete subject (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  # Chapters
+  /subjects/{subjectId}/chapters:
+    get:
+      operationId: getChapters
+      tags: [chapters]
+      summary: List chapters for a subject
+      parameters:
+        - name: subjectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Chapters
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Chapter"
+    post:
+      operationId: createChapter
+      tags: [chapters]
+      summary: Create chapter (admin)
+      parameters:
+        - name: subjectId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChapterInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Chapter"
+
+  # Card Sets
+  /chapters/{chapterId}/sets:
+    get:
+      operationId: getCardSets
+      tags: [cardSets]
+      summary: List card sets for a chapter
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Card sets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CardSet"
+    post:
+      operationId: createCardSet
+      tags: [cardSets]
+      summary: Create card set (admin)
+      parameters:
+        - name: chapterId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CardSetInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardSet"
+
+  /sets:
+    get:
+      operationId: getAllSets
+      tags: [cardSets]
+      summary: Get all card sets (store view)
+      responses:
+        "200":
+          description: All sets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/CardSetFull"
+
+  /sets/{setId}/cards:
+    get:
+      operationId: getCards
+      tags: [cards]
+      summary: Get cards in a set (requires ownership)
+      parameters:
+        - name: setId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Cards
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+
+  /sets/{setId}/cards/bulk:
+    post:
+      operationId: bulkCreateCards
+      tags: [cards]
+      summary: Bulk create cards via ruler method (admin)
+      parameters:
+        - name: setId
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/BulkCardsInput"
+      responses:
+        "201":
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Card"
+
+  # Answer card - add points
+  /cards/answer:
+    post:
+      operationId: answerCard
+      tags: [cards]
+      summary: Record card answer and update points
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AnswerInput"
+      responses:
+        "200":
+          description: Answer result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerResult"
+
+  /sets/{setId}/complete:
+    post:
+      operationId: completeSet
+      tags: [cards]
+      summary: Mark a set as completed and award bonus points
+      parameters:
+        - name: setId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Completion result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AnswerResult"
+
+  # Purchases
+  /purchases/generate:
+    post:
+      operationId: generateSerial
+      tags: [purchases]
+      summary: Generate a serial number for a set purchase
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/GenerateSerialInput"
+      responses:
+        "201":
+          description: Serial generated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SerialResponse"
+
+  /purchases/redeem:
+    post:
+      operationId: redeemSerial
+      tags: [purchases]
+      summary: Redeem a serial number to unlock a set
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RedeemInput"
+      responses:
+        "200":
+          description: Set unlocked
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CardSet"
+        "400":
+          description: Invalid or already used serial
+
+  /purchases/my:
+    get:
+      operationId: getMyPurchases
+      tags: [purchases]
+      summary: Get user's purchased sets
+      responses:
+        "200":
+          description: Purchased sets
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PurchasedSet"
+
+  # Competitions & Daily Challenge
+  /competitions/daily:
+    get:
+      operationId: getDailyChallenge
+      tags: [competitions]
+      summary: Get today's daily challenge set
+      responses:
+        "200":
+          description: Daily challenge
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyChallenge"
+
+  /competitions/history:
+    get:
+      operationId: getCompetitionHistory
+      tags: [competitions]
+      summary: Get past competitions
+      responses:
+        "200":
+          description: Past competitions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Competition"
+
+  # Leaderboard
+  /leaderboard/daily:
+    get:
+      operationId: getDailyLeaderboard
+      tags: [leaderboard]
+      summary: Today's top students
+      responses:
+        "200":
+          description: Daily leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /leaderboard/monthly:
+    get:
+      operationId: getMonthlyLeaderboard
+      tags: [leaderboard]
+      summary: This month's top students
+      responses:
+        "200":
+          description: Monthly leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  /leaderboard/alltime:
+    get:
+      operationId: getAllTimeLeaderboard
+      tags: [leaderboard]
+      summary: All-time top students
+      responses:
+        "200":
+          description: All-time leaderboard
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LeaderboardEntry"
+
+  # Admin
+  /admin/students:
+    get:
+      operationId: adminGetStudents
+      tags: [admin]
+      summary: Get all students (admin)
+      responses:
+        "200":
+          description: Students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StudentAdmin"
+
+  /admin/students/{id}/toggle:
+    patch:
+      operationId: adminToggleStudent
+      tags: [admin]
+      summary: Ban or activate student (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Toggled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StudentAdmin"
+
+  /admin/serials:
+    get:
+      operationId: adminGetSerials
+      tags: [admin]
+      summary: Get all generated serials (admin)
+      responses:
+        "200":
+          description: Serials
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/SerialAdmin"
+
+  /admin/serials/{id}/disable:
+    patch:
+      operationId: adminDisableSerial
+      tags: [admin]
+      summary: Disable a serial number (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Disabled
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SerialAdmin"
+
+  /admin/daily-challenge:
+    post:
+      operationId: adminSetDailyChallenge
+      tags: [admin]
+      summary: Set today's daily challenge (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/DailyChallengeInput"
+      responses:
+        "200":
+          description: Set
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DailyChallenge"
+
+  /admin/stats:
+    get:
+      operationId: adminGetStats
+      tags: [admin]
+      summary: Platform statistics (admin)
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminStats"
+
+  /admin/chapters/{id}:
+    delete:
+      operationId: adminDeleteChapter
+      tags: [admin]
+      summary: Delete a chapter (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
+  /admin/sets/{id}:
+    delete:
+      operationId: adminDeleteSet
+      tags: [admin]
+      summary: Delete a card set (admin)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MessageResponse"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    MessageResponse:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    RegisterInput:
+      type: object
+      required: [name, email, password]
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        password:
+          type: string
+
+    LoginInput:
+      type: object
+      required: [email, password]
+      properties:
+        email:
+          type: string
+        password:
+          type: string
+
+    AdminLoginInput:
+      type: object
+      required: [password]
+      properties:
+        password:
+          type: string
+
+    AuthResponse:
+      type: object
+      required: [user]
+      properties:
+        user:
+          $ref: "#/components/schemas/User"
+
+    User:
+      type: object
+      required: [id, name, email, role, totalPoints, plantStage]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        role:
+          type: string
+          enum: [student, admin]
+        totalPoints:
+          type: integer
+        plantStage:
+          type: integer
+        plantX:
+          type: ["number", "null"]
+        plantY:
+          type: ["number", "null"]
+        consecutiveDays:
+          type: integer
+        badges:
+          type: ["string", "null"]
+        isActive:
+          type: boolean
+
+    PlantPositionInput:
+      type: object
+      required: [plantX, plantY]
+      properties:
+        plantX:
+          type: number
+        plantY:
+          type: number
+
+    ProfileInput:
+      type: object
+      properties:
+        name:
+          type: string
+        email:
+          type: string
+        password:
+          type: ["string", "null"]
+
+    UserSettings:
+      type: object
+      properties:
+        menuSide:
+          type: string
+          enum: [left, right]
+        animationIntensity:
+          type: string
+          enum: [none, low, medium, high]
+        defaultCardOpacity:
+          type: number
+
+    PointsEntry:
+      type: object
+      required: [id, points, source, createdAt]
+      properties:
+        id:
+          type: integer
+        points:
+          type: integer
+        source:
+          type: string
+        createdAt:
+          type: string
+
+    PlantInfo:
+      type: object
+      required: [userId, name, plantStage, plantX, plantY]
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+        plantStage:
+          type: integer
+        plantX:
+          type: number
+        plantY:
+          type: number
+        totalPoints:
+          type: integer
+
+    Subject:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        chapterCount:
+          type: integer
+
+    SubjectInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+
+    Chapter:
+      type: object
+      required: [id, subjectId, name]
+      properties:
+        id:
+          type: integer
+        subjectId:
+          type: integer
+        name:
+          type: string
+        setCount:
+          type: integer
+
+    ChapterInput:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+
+    CardSet:
+      type: object
+      required: [id, chapterId, name, price, cardCount]
+      properties:
+        id:
+          type: integer
+        chapterId:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+        cardCount:
+          type: integer
+        isOwned:
+          type: boolean
+
+    CardSetFull:
+      type: object
+      required: [id, chapterId, name, price, cardCount]
+      properties:
+        id:
+          type: integer
+        chapterId:
+          type: integer
+        name:
+          type: string
+        price:
+          type: number
+        cardCount:
+          type: integer
+        isOwned:
+          type: boolean
+        subjectName:
+          type: string
+        chapterName:
+          type: string
+
+    CardSetInput:
+      type: object
+      required: [name, price]
+      properties:
+        name:
+          type: string
+        price:
+          type: number
+
+    Card:
+      type: object
+      required: [id, setId, frontText, backText, cardType]
+      properties:
+        id:
+          type: integer
+        setId:
+          type: integer
+        frontText:
+          type: string
+        backText:
+          type: string
+        cardType:
+          type: string
+          enum: [flip, fill_gap, match]
+        audioText:
+          type: ["string", "null"]
+        imageUrl:
+          type: ["string", "null"]
+
+    BulkCardsInput:
+      type: object
+      required: [rawText, cardType]
+      properties:
+        rawText:
+          type: string
+        cardType:
+          type: string
+          enum: [flip, fill_gap, match]
+
+    AnswerInput:
+      type: object
+      required: [cardId, isCorrect]
+      properties:
+        cardId:
+          type: integer
+        isCorrect:
+          type: boolean
+
+    AnswerResult:
+      type: object
+      required: [pointsEarned, totalPoints, plantStage, message]
+      properties:
+        pointsEarned:
+          type: integer
+        totalPoints:
+          type: integer
+        plantStage:
+          type: integer
+        message:
+          type: string
+        badgeEarned:
+          type: ["string", "null"]
+
+    GenerateSerialInput:
+      type: object
+      required: [setId, userId]
+      properties:
+        setId:
+          type: integer
+        userId:
+          type: integer
+
+    SerialResponse:
+      type: object
+      required: [serial, setId]
+      properties:
+        serial:
+          type: string
+        setId:
+          type: integer
+        setName:
+          type: string
+
+    RedeemInput:
+      type: object
+      required: [serial]
+      properties:
+        serial:
+          type: string
+
+    PurchasedSet:
+      type: object
+      required: [setId, setName, cardCount, purchaseDate]
+      properties:
+        setId:
+          type: integer
+        setName:
+          type: string
+        cardCount:
+          type: integer
+        purchaseDate:
+          type: string
+        subjectName:
+          type: string
+        chapterName:
+          type: string
+
+    DailyChallenge:
+      type: object
+      required: [id, setId, date]
+      properties:
+        id:
+          type: integer
+        setId:
+          type: integer
+        date:
+          type: string
+        setName:
+          type: string
+        cardCount:
+          type: integer
+        subjectName:
+          type: string
+
+    DailyChallengeInput:
+      type: object
+      required: [setId]
+      properties:
+        setId:
+          type: integer
+
+    Competition:
+      type: object
+      required: [id, setId, date]
+      properties:
+        id:
+          type: integer
+        setId:
+          type: integer
+        date:
+          type: string
+        setName:
+          type: string
+        winnerIds:
+          type: ["string", "null"]
+
+    LeaderboardEntry:
+      type: object
+      required: [userId, name, points, plantStage, rank]
+      properties:
+        userId:
+          type: integer
+        name:
+          type: string
+        points:
+          type: integer
+        plantStage:
+          type: integer
+        rank:
+          type: integer
+        badges:
+          type: ["string", "null"]
+
+    StudentAdmin:
+      type: object
+      required: [id, name, email, totalPoints, plantStage, isActive]
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+        email:
+          type: string
+        phone:
+          type: ["string", "null"]
+        totalPoints:
+          type: integer
+        plantStage:
+          type: integer
+        isActive:
+          type: boolean
+        consecutiveDays:
+          type: integer
+        lastLogin:
+          type: ["string", "null"]
+
+    SerialAdmin:
+      type: object
+      required: [id, serial, setId, userId, isActive, createdAt]
+      properties:
+        id:
+          type: integer
+        serial:
+          type: string
+        setId:
+          type: integer
+        userId:
+          type: integer
+        setName:
+          type: string
+        userName:
+          type: string
+        isActive:
+          type: boolean
+        isRedeemed:
+          type: boolean
+        createdAt:
+          type: string
+
+    AdminStats:
+      type: object
+      required: [totalStudents, activeStudents, totalSets, totalSerials, totalPoints]
+      properties:
+        totalStudents:
+          type: integer
+        activeStudents:
+          type: integer
+        totalSets:
+          type: integer
+        totalSerials:
+          type: integer
+        totalPoints:
+          type: integer
+        topStudents:
+          type: array
+          items:
+            $ref: "#/components/schemas/LeaderboardEntry"
