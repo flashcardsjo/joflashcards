@@ -45,23 +45,27 @@ app.use(express.urlencoded({ extended: true }));
 
 const isProduction = process.env.NODE_ENV === "production";
 
+// Replit always serves over HTTPS (both dev preview and deployed).
+// Use secure + sameSite:none so cookies work inside the Replit preview iframe
+// (browsers treat iframe cookies as third-party and block them without sameSite:none).
+const isReplit = !!process.env.REPL_ID;
+
 app.use(
   session({
-    store: isProduction
-      ? new PgSession({
-          conString: process.env.DATABASE_URL,
-          tableName: "session",
-          createTableIfMissing: true,
-        })
-      : undefined,
+    store: new PgSession({
+      conString: process.env.DATABASE_URL,
+      tableName: "session",
+      // Table is pre-created via migration — do NOT use createTableIfMissing
+      // because esbuild bundles only JS, not the table.sql file that option needs
+    }),
     secret: process.env.SESSION_SECRET ?? "edugrove-secret-2025",
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: isProduction,
+      secure: isReplit || isProduction,
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      sameSite: isProduction ? "none" : "lax",
+      sameSite: isReplit || isProduction ? "none" : "lax",
     },
   }),
 );
