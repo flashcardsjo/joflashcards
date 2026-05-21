@@ -1,5 +1,5 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
-import { useGetMe, getGetMeQueryKey } from "@workspace/api-client-react";
+import { createContext, useContext, ReactNode } from "react";
+import { useGetMe, useLogout, getGetMeQueryKey } from "@workspace/api-client-react";
 import type { User } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -23,10 +23,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  const logoutMutation = useLogout();
 
   const logout = () => {
-    queryClient.setQueryData(getGetMeQueryKey(), null);
-    setLocation("/login");
+    logoutMutation.mutate(undefined, {
+      onSettled: () => {
+        queryClient.setQueryData(getGetMeQueryKey(), null);
+        queryClient.clear();
+        setLocation("/login");
+      },
+    });
   };
 
   if (isLoading) {

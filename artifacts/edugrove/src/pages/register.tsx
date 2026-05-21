@@ -3,8 +3,9 @@ import { useLocation, Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { useRegister } from "@workspace/api-client-react";
+import { useRegister, getGetMeQueryKey } from "@workspace/api-client-react";
 import { useAuth } from "@/lib/auth-context";
+import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -25,7 +26,8 @@ export default function Register() {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { user } = useAuth();
-  
+  const queryClient = useQueryClient();
+
   if (user) {
     if (user.role === 'admin') setLocation('/admin/dashboard');
     else setLocation('/');
@@ -39,7 +41,9 @@ export default function Register() {
 
   const onSubmit = (data: RegisterFormValues) => {
     registerMutation.mutate({ data }, {
-      onSuccess: () => {
+      onSuccess: (res) => {
+        // Update cache so ProtectedRoute sees the user immediately
+        queryClient.setQueryData(getGetMeQueryKey(), res.user);
         setLocation("/");
       },
       onError: (err: any) => {
