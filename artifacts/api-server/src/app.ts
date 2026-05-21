@@ -1,11 +1,17 @@
 import express, { type Express } from "express";
 import cors from "cors";
 import session from "express-session";
+import connectPgSimple from "connect-pg-simple";
 import pinoHttp from "pino-http";
 import router from "./routes";
 import { logger } from "./lib/logger";
 
+const PgSession = connectPgSimple(session);
+
 const app: Express = express();
+
+// Trust the Replit reverse proxy so secure cookies work over HTTPS
+app.set("trust proxy", 1);
 
 app.use(
   pinoHttp({
@@ -37,16 +43,25 @@ app.use(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+const isProduction = process.env.NODE_ENV === "production";
+
 app.use(
   session({
+    store: isProduction
+      ? new PgSession({
+          conString: process.env.DATABASE_URL,
+          tableName: "session",
+          createTableIfMissing: true,
+        })
+      : undefined,
     secret: process.env.SESSION_SECRET ?? "edugrove-secret-2025",
     resave: false,
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
+      secure: isProduction,
       maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      sameSite: isProduction ? "none" : "lax",
     },
   }),
 );
